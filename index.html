@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>東京都町田市 町名パズル｜全5地区・49町名</title>
+  <meta name="description" content="東京都町田市全5地区・49町名をドラッグ＆ドロップで埋める無料Webパズルゲーム。JR横浜線・小田急線・東急田園都市線・京王相模原線を頼りにタイムアタックに挑戦しよう！" />
+  <meta name="theme-color" content="#0284c7" />
+
+  <!-- Favicon (1ファイル完結のSVGアイコン) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='central' fill='%23ffffff' font-family='sans-serif' font-weight='700' font-size='36'%3E%E7%94%BA%3C/text%3E%3C/svg%3E" />
+
+  <!-- OGP / SNS Share Meta Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="町田市 町名パズル" />
+  <meta property="og:title" content="東京都町田市 町名パズル｜全5地区・49町名" />
+  <meta property="og:description" content="東京都町田市全5地区・49町名をドラッグ＆ドロップで埋める無料Webパズルゲーム。JR・小田急・東急・京王線を頼りにクリアタイムに挑戦！" />
+  <meta property="og:locale" content="ja_JP" />
+  <!-- 公開後にサムネイル画像(1200x630px推奨)を同じフォルダに ogp.png として置く場合は下のコメントを外してURLを設定してください -->
+  <!-- <meta property="og:url" content="https://YOUR_ID.github.io/machida-town-puzzle/" /> -->
+  <!-- <meta property="og:image" content="https://YOUR_ID.github.io/machida-town-puzzle/ogp.png" /> -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="東京都町田市 町名パズル｜全5地区・49町名" />
+  <meta name="twitter:description" content="東京都町田市全5地区・49町名をドラッグ＆ドロップで埋める無料Webパズルゲーム。JR・小田急・東急・京王線を頼りにクリアタイムに挑戦！" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow: hidden;
+      height: 100dvh;
+      margin: 0;
+      user-select: none;
+    }
+    .map-grid-bg {
+      background-color: #eef6fb;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .slot-path {
+      fill: #ffffff;
+      stroke: none;
+      transition: fill 0.18s ease;
+    }
+    .slot-path.placed {
+      stroke: #ffffff;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    .slot-path.hint-pulse {
+      animation: hintPulse 0.75s ease-in-out 4;
+    }
+    @keyframes hintPulse {
+      0%, 100% { filter: brightness(1); stroke: none; }
+      50% { fill: #fef08a; stroke: #eab308; stroke-width: 3.5; }
+    }
+    @keyframes snapPop {
+      0% { transform: scale(1.08); }
+      60% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    .placed-pop {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: snapPop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .piece-card {
+      touch-action: pan-y;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .piece-card.touch-drag-active {
+      touch-action: none;
+    }
+    #pieceTray {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    .piece-card:active {
+      cursor: grabbing;
+    }
+    .piece-card.selected {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.24);
+      background-color: #f0f9ff;
+    }
+    .piece-card.dragging-source {
+      opacity: 0.32;
+      transform: scale(0.96);
+    }
+    .ghost-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .tray-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .tray-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .tray-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh]">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+        町
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate leading-tight">
+          町田市 町名パズル
+        </h1>
+        <p id="headerSubtitle" class="text-[11px] text-slate-500 truncate leading-tight">
+          町田市全体（全5地区・49町名）
+        </p>
+      </div>
+    </div>
+
+    <!-- Stage Switcher & Stats -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 bg-slate-900 text-white px-2.5 py-1 rounded-lg font-mono text-xs sm:text-sm font-semibold tabular-nums">
+        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/>
+        </svg>
+        <span id="timerDisplay">00:00.0</span>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-1 bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums">
+        <span id="progressCount">0</span>/<span id="totalCount">49</span>
+      </div>
+
+      <button id="muteBtn" type="button" title="効果音 ON/OFF"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+        <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+
+      <button id="dataModalBtn" type="button" title="全市JSONデータ確認・インポート"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition text-xs font-semibold flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+        </svg>
+        <span class="hidden md:inline">JSON</span>
+      </button>
+
+      <button id="resetBtn" type="button" title="リスタート"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
+
+    <!-- Left/Top: Interactive Map Area -->
+    <section class="relative flex-1 min-h-[54%] lg:min-h-0 map-grid-bg overflow-hidden flex flex-col">
+
+      <!-- Hint Banner -->
+      <div id="hintBanner" class="hidden absolute top-3 left-3 right-14 z-20 bg-amber-50/95 backdrop-blur border border-amber-300 text-amber-950 rounded-xl px-3 py-2 shadow-md text-xs sm:text-sm transition-all">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5 font-bold text-amber-800">
+              <span>💡 ヒント</span>
+              <span id="hintTargetBadge" class="bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded text-[11px]"></span>
+            </div>
+            <p id="hintText" class="text-xs sm:text-sm leading-snug"></p>
+          </div>
+          <button id="closeHintBtn" type="button" class="text-amber-600 hover:text-amber-900 p-0.5 font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Toast Message -->
+      <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+      </div>
+
+      <!-- Map Toolbar (Top-Right) -->
+      <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
+        <button id="zoomInBtn" type="button" title="拡大"
+          class="w-9 h-9 bg-white/95 hover:bg-white border border-slate-200 rounded-lg shadow-sm flex items-center justify-center text-slate-700 font-bold text-lg">+</button>
+        <button id="zoomOutBtn" type="button" title="縮小"
+          class="w-9 h-9 bg-white/95 hover:bg-white border border-slate-200 rounded-lg shadow-sm flex items-center justify-center text-slate-700 font-bold text-lg">−</button>
+        <button id="zoomResetBtn" type="button" title="全体表示"
+          class="w-9 h-9 bg-white/95 hover:bg-white border border-slate-200 rounded-lg shadow-sm flex items-center justify-center text-slate-700 text-xs font-bold">fit</button>
+        <button id="guideToggleBtn" type="button" title="JR・私鉄・河川の表示切替"
+          class="w-9 h-9 bg-sky-600 text-white border border-sky-700 rounded-lg shadow-sm flex items-center justify-center text-[10px] font-bold leading-tight">
+          路線<br>表示
+        </button>
+      </div>
+
+      <!-- Bottom-Left Transit Legend & Best Time -->
+      <div class="absolute bottom-3 left-3 z-20 flex flex-col items-start gap-1.5 pointer-events-none">
+        <div id="transitLegend" class="bg-white/95 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-700 shadow-sm flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="flex items-center gap-1 font-semibold">
+            <span class="inline-block w-5 h-1.5 rounded-sm bg-slate-700 relative overflow-hidden"><span class="absolute inset-0 border-t-2 border-dashed border-white top-[2px]"></span></span>
+            JR横浜線
+          </span>
+          <span class="flex items-center gap-1 font-semibold">
+            <span class="inline-block w-4 h-1 rounded-full bg-sky-600"></span>小田急線
+          </span>
+          <span class="flex items-center gap-1 font-semibold">
+            <span class="inline-block w-4 h-1 rounded-full bg-emerald-500"></span>田園都市線
+          </span>
+          <span class="flex items-center gap-1 font-semibold">
+            <span class="inline-block w-4 h-1 rounded-full bg-pink-600"></span>京王相模原線
+          </span>
+          <span class="flex items-center gap-1 font-semibold text-slate-500">
+            <span class="inline-block w-4 h-1.5 rounded-full bg-sky-200"></span>河川
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-sm">
+            ドラッグ（スマホは長押し）またはタップ選択→地図タップで配置
+          </div>
+          <div id="bestTimeBadge" class="hidden bg-emerald-50/95 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1 text-[11px] font-semibold shadow-sm">
+            ベスト: <span id="bestTimeText">--:--.-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SVG Canvas Container -->
+      <div id="mapContainer" class="w-full h-full relative touch-none cursor-grab active:cursor-grabbing">
+        <svg id="mapSvg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <g id="viewportGroup">
+            <g id="slotsLayer"></g>
+            <g id="riverLayer" pointer-events="none"></g>
+            <g id="wardOutlineLayer" pointer-events="none"></g>
+            <g id="placedLabelsLayer" pointer-events="none"></g>
+            <g id="railLayer" pointer-events="none"></g>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Right/Bottom: Piece Tray & Hint Controls -->
+    <aside class="bg-white border-t lg:border-t-0 lg:border-l border-slate-200 w-full lg:w-[350px] xl:w-[385px] h-[44%] lg:h-full flex flex-col shrink-0 z-20 shadow-[0_-4px_12px_rgba(0,0,0,0.04)] lg:shadow-none">
+
+      <!-- Tray Header Controls -->
+      <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-1.5 bg-slate-50/80 shrink-0">
+        <div class="flex items-center gap-1.5 whitespace-nowrap">
+          <span class="text-xs font-bold text-slate-700">ピース</span>
+          <span class="text-[11px] font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full tabular-nums">
+            残り <span id="remainingCount">49</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1 whitespace-nowrap">
+          <button id="hintBtn" type="button"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-sm transition flex items-center gap-1 whitespace-nowrap">
+            <span>💡</span><span>ヒント</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ward Filter Chips with Left/Right Scroll Buttons (Visible in All-City Mode) -->
+      <div id="wardFilterWrapper" class="border-b border-slate-200 bg-white flex items-center shrink-0">
+        <button id="wardScrollLeftBtn" type="button" aria-label="左へスクロール" title="左へスクロール"
+          class="px-1.5 py-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border-r border-slate-200 shrink-0 transition flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div id="wardFilterBar" class="flex-1 px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth">
+        </div>
+        <button id="wardScrollRightBtn" type="button" aria-label="右へスクロール" title="右へスクロール"
+          class="px-1.5 py-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border-l border-slate-200 shrink-0 transition flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Selected Piece Info Strip -->
+      <div id="selectedStrip" class="hidden px-3 py-1.5 bg-sky-50 border-b border-sky-200 text-xs text-sky-900 flex items-center justify-between gap-2 shrink-0">
+        <span class="truncate">
+          選択中: <strong id="selectedPieceName"></strong>（地図上の正解位置をタップでも配置可）
+        </span>
+        <button id="clearSelectionBtn" type="button" class="text-sky-700 hover:text-sky-950 font-bold shrink-0">解除</button>
+      </div>
+
+      <!-- Pieces Grid -->
+      <div id="pieceTray" class="flex-1 overflow-y-auto tray-scroll p-2.5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-2 gap-2 content-start">
+      </div>
+    </aside>
+  </main>
+
+  <!-- Floating Drag Ghost Layer -->
+  <div id="ghostLayer" class="ghost-layer hidden">
+    <svg id="ghostSvg" class="w-full h-full overflow-visible">
+      <g id="ghostGroup"></g>
+    </svg>
+  </div>
+
+  <!-- Clear Modal -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+        🎉
+      </div>
+      <div>
+        <h2 id="clearTitle" class="text-xl font-bold text-slate-900">町田市 全域クリア！</h2>
+        <p class="text-xs text-slate-500 mt-1">すべての町名を正しい位置に配置しました</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
+        <div>
+          <div class="text-[11px] text-slate-500">タイム</div>
+          <div id="clearTime" class="text-sm font-bold font-mono text-slate-900">00:00.0</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-500">ヒント</div>
+          <div id="clearHint" class="text-sm font-bold text-slate-900">0回</div>
+        </div>
+      </div>
+      <div id="newRecordBadge" class="hidden inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">
+        ★ ベストタイム更新！
+      </div>
+      <div class="flex gap-2">
+        <button id="shareXBtn" type="button"
+          class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+          <span>𝕏</span><span>結果をシェア</span>
+        </button>
+        <button id="copyResultBtn" type="button"
+          class="px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          結果をコピー
+        </button>
+      </div>
+      <div class="flex gap-2">
+        <button id="playAgainBtn" type="button"
+          class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-sm">
+          もう一度遊ぶ
+        </button>
+        <button id="closeClearBtn" type="button"
+          class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm transition">
+          地図を見る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data / JSON Modal -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">町田市 全5地区・49町名 統合JSONデータ</h2>
+          <p class="text-xs text-slate-500">単一座標系で全5地区・49町名が隙間なく結合されたマスターデータです</p>
+        </div>
+        <button id="closeDataModalBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-slate-600">machida-all-city.json（5地区 / 49町名 / 隣接関係・地区境パス自動生成済み）</span>
+          <div class="flex items-center gap-2">
+            <button id="copyJsonBtn" type="button" class="text-xs font-semibold text-sky-700 hover:text-sky-900 bg-sky-50 px-2.5 py-1.5 rounded-lg border border-sky-200">JSONをコピー</button>
+            <button id="downloadJsonBtn" type="button" class="text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-lg shadow-sm">JSONをダウンロード</button>
+          </div>
+        </div>
+        <pre id="jsonPreview" class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-96 leading-relaxed"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UNIFIED SAPPORO ALL-CITY DATA (10 Wards, 100 Towns, Shared-Vertex Mesh)
+    // =========================================================================
+    const SAPPORO_DATA = {"cityName": "町田市", "cityViewBox": {"x": 1.3, "y": 49.9, "w": 1179.6, "h": 896.2}, "cityOutlinePath": "M 956.3 903.8 L 903.9 900.5 L 851.9 899.4 L 803.3 900.8 L 802.0 853.7 L 804.2 808.8 L 759.4 811.8 L 716.0 812.4 L 670.1 810.6 L 620.3 807.9 L 619.4 758.6 L 616.7 708.0 L 564.9 707.9 L 565.3 659.8 L 567.9 614.2 L 520.2 618.0 L 524.6 573.2 L 526.3 526.4 L 475.4 524.7 L 473.5 473.1 L 471.1 421.3 L 420.1 418.3 L 370.1 417.7 L 373.4 371.9 L 378.1 327.6 L 329.6 331.3 L 282.6 334.0 L 236.4 334.1 L 232.2 283.6 L 184.2 279.8 L 134.4 276.1 L 83.3 274.4 L 34.1 275.5 L 37.3 229.1 L 41.8 184.9 L 45.0 140.5 L 45.0 93.7 L 94.0 91.5 L 139.4 88.2 L 184.3 85.9 L 231.3 85.7 L 227.1 132.8 L 276.1 135.4 L 326.1 137.6 L 374.5 137.9 L 422.1 136.0 L 471.3 133.1 L 522.9 131.0 L 574.0 131.2 L 621.6 134.0 L 665.7 138.0 L 666.5 86.0 L 713.3 89.8 L 761.6 92.2 L 809.2 92.0 L 854.3 89.8 L 898.7 87.2 L 945.8 86.0 L 948.3 133.5 L 999.0 135.1 L 1051.6 137.7 L 1051.8 185.3 L 1049.4 234.2 L 1097.8 234.2 L 1144.8 232.2 L 1142.0 280.5 L 1141.2 327.5 L 1142.6 372.9 L 1144.9 418.3 L 1094.2 420.2 L 1046.0 424.0 L 998.4 427.7 L 1001.3 472.0 L 1004.0 517.5 L 1054.0 514.9 L 1053.9 564.0 L 1050.5 613.9 L 1045.9 662.5 L 1042.8 710.0 L 1093.6 712.5 L 1095.1 760.8 L 1097.2 810.7 L 1098.2 861.1 L 1097.0 909.7 L 1051.6 910.1 L 1005.6 907.7 Z", "wards": [{"id": "sakai", "name": "堺地区", "kana": "さかいちく", "color": "#9333ea", "lightFill": "#f3e8ff", "labelColor": "#7e22ce", "townCount": 3, "outlinePath": "M 45.0 93.7 L 94.0 91.5 L 139.4 88.2 L 184.3 85.9 L 231.3 85.7 L 227.1 132.8 L 276.1 135.4 L 326.1 137.6 L 374.5 137.9 L 422.1 136.0 L 426.7 183.7 L 429.5 232.0 L 429.0 279.2 L 425.8 324.7 L 378.1 327.6 L 329.6 331.3 L 282.6 334.0 L 236.4 334.1 L 232.2 283.6 L 184.2 279.8 L 134.4 276.1 L 83.3 274.4 L 34.1 275.5 L 37.3 229.1 L 41.8 184.9 L 45.0 140.5 Z", "viewBox": {"x": 6.1, "y": 57.7, "w": 451.4, "h": 304.4}, "labelPos": {"x": 159.3, "y": 141.4}}, {"id": "tadao", "name": "忠生地区", "kana": "ただおちく", "color": "#16a34a", "lightFill": "#dcfce7", "labelColor": "#15803d", "townCount": 12, "outlinePath": "M 764.9 372.5 L 764.3 421.8 L 717.8 422.9 L 667.7 425.4 L 665.7 472.9 L 662.1 518.4 L 617.3 522.0 L 573.2 525.3 L 526.3 526.4 L 475.4 524.7 L 473.5 473.1 L 471.1 421.3 L 420.1 418.3 L 370.1 417.7 L 373.4 371.9 L 378.1 327.6 L 425.8 324.7 L 429.0 279.2 L 429.5 232.0 L 426.7 183.7 L 422.1 136.0 L 471.3 133.1 L 522.9 131.0 L 574.0 131.2 L 621.6 134.0 L 665.7 138.0 L 663.6 189.1 L 662.0 237.3 L 707.3 236.5 L 710.3 281.2 L 714.7 326.8 L 762.4 323.9 Z", "viewBox": {"x": 342.1, "y": 103.0, "w": 450.8, "h": 451.4}, "labelPos": {"x": 538.9, "y": 289.2}}, {"id": "tsurukawa", "name": "鶴川地区", "kana": "つるかわちく", "color": "#d97706", "lightFill": "#fef3c7", "labelColor": "#b45309", "townCount": 12, "outlinePath": "M 710.3 281.2 L 707.3 236.5 L 662.0 237.3 L 663.6 189.1 L 665.7 138.0 L 666.5 86.0 L 713.3 89.8 L 761.6 92.2 L 809.2 92.0 L 854.3 89.8 L 898.7 87.2 L 945.8 86.0 L 948.3 133.5 L 999.0 135.1 L 1051.6 137.7 L 1051.8 185.3 L 1049.4 234.2 L 1097.8 234.2 L 1144.8 232.2 L 1142.0 280.5 L 1141.2 327.5 L 1142.6 372.9 L 1144.9 418.3 L 1094.2 420.2 L 1046.0 424.0 L 998.4 427.7 L 997.3 382.2 L 951.5 381.9 L 903.7 379.1 L 899.5 428.6 L 852.0 425.8 L 807.9 422.9 L 809.8 372.7 L 764.9 372.5 L 762.4 323.9 L 714.7 326.8 Z", "viewBox": {"x": 634.0, "y": 58.0, "w": 538.9, "h": 398.6}, "labelPos": {"x": 846.0, "y": 195.6}}, {"id": "machida", "name": "町田地区", "kana": "まちだちく", "color": "#e11d48", "lightFill": "#ffe4e6", "labelColor": "#be123c", "townCount": 9, "outlinePath": "M 998.4 427.7 L 1001.3 472.0 L 1004.0 517.5 L 951.4 520.6 L 900.0 522.2 L 851.9 521.6 L 805.6 519.2 L 807.5 567.7 L 810.5 618.0 L 757.9 614.7 L 706.4 611.2 L 709.6 662.4 L 713.7 714.4 L 666.2 710.6 L 616.7 708.0 L 564.9 707.9 L 565.3 659.8 L 567.9 614.2 L 520.2 618.0 L 524.6 573.2 L 526.3 526.4 L 573.2 525.3 L 617.3 522.0 L 662.1 518.4 L 665.7 472.9 L 667.7 425.4 L 717.8 422.9 L 764.3 421.8 L 764.9 372.5 L 809.8 372.7 L 807.9 422.9 L 852.0 425.8 L 899.5 428.6 L 903.7 379.1 L 951.5 381.9 L 997.3 382.2 Z", "viewBox": {"x": 492.2, "y": 344.5, "w": 539.8, "h": 397.9}, "labelPos": {"x": 713.4, "y": 479.7}}, {"id": "minami", "name": "南地区", "kana": "みなみちく", "color": "#0284c7", "lightFill": "#e0f2fe", "labelColor": "#0369a1", "townCount": 13, "outlinePath": "M 1053.9 564.0 L 1050.5 613.9 L 1045.9 662.5 L 1042.8 710.0 L 1093.6 712.5 L 1095.1 760.8 L 1097.2 810.7 L 1098.2 861.1 L 1097.0 909.7 L 1051.6 910.1 L 1005.6 907.7 L 956.3 903.8 L 903.9 900.5 L 851.9 899.4 L 803.3 900.8 L 802.0 853.7 L 804.2 808.8 L 759.4 811.8 L 716.0 812.4 L 670.1 810.6 L 620.3 807.9 L 619.4 758.6 L 616.7 708.0 L 666.2 710.6 L 713.7 714.4 L 709.6 662.4 L 706.4 611.2 L 757.9 614.7 L 810.5 618.0 L 807.5 567.7 L 805.6 519.2 L 851.9 521.6 L 900.0 522.2 L 951.4 520.6 L 1004.0 517.5 L 1054.0 514.9 Z", "viewBox": {"x": 588.7, "y": 486.9, "w": 537.5, "h": 451.2}, "labelPos": {"x": 770.7, "y": 765.9}}], "guides": [{"type": "river", "name": "境川", "path": "M 93.7 264.6 L 282.3 324.6 L 395.6 398.6 L 500.8 505.8 L 557.8 623.9 L 645.4 770.0 L 825.6 861.4", "labelPos": {"x": 501.1, "y": 515.9}}, {"type": "river", "name": "鶴見川", "path": "M 483.7 190.8 L 638.0 265.0 L 816.5 237.5 L 975.8 352.9 L 1090.5 367.1", "labelPos": {"x": 780.6, "y": 248.9}}, {"type": "river", "name": "恩田川", "path": "M 676.7 453.5 L 736.3 583.1 L 870.7 629.4 L 977.7 614.9", "labelPos": {"x": 783.9, "y": 606.3}}], "railLines": [{"id": "jr-yokohama", "name": "JR横浜線", "kind": "jr", "color": "#334155", "path": "M 143.8 206.5 L 306.0 314.4 L 430.3 428.8 L 547.7 580.9 L 623.7 658.1 L 735.9 685.3 L 871.3 697.1 L 1003.8 708.7", "stations": [{"name": "相原", "x": 143.8, "y": 206.5, "major": true, "dx": -14, "dy": -8}, {"name": "町田", "x": 623.7, "y": 658.1, "major": true, "dx": -16, "dy": 10}, {"name": "成瀬", "x": 871.3, "y": 697.1, "major": true, "dx": 0, "dy": -10}]}, {"id": "odakyu-odawara", "name": "小田急小田原線", "kind": "subway", "color": "#0284c7", "path": "M 585.1 682.9 L 623.3 648.3 L 731.7 553.9 L 859.6 465.1 L 963.0 342.2 L 1071.7 254.3", "stations": [{"name": "玉川学園前", "x": 859.6, "y": 465.1, "major": true, "dx": 20, "dy": 8}, {"name": "鶴川", "x": 963.0, "y": 342.2, "major": true, "dx": 16, "dy": -6}]}, {"id": "tokyu-denentoshi", "name": "東急田園都市線", "kind": "subway", "color": "#10b981", "path": "M 1028.3 642.9 L 997.0 671.4 L 1022.7 747.2 L 981.0 833.5 L 913.5 880.5", "stations": [{"name": "つくし野", "x": 997.0, "y": 671.4, "major": true, "dx": 24, "dy": -4}, {"name": "すずかけ台", "x": 1022.7, "y": 747.2, "major": true, "dx": 28, "dy": 2}, {"name": "南町田GP", "x": 981.0, "y": 833.5, "major": true, "dx": 24, "dy": 9}]}, {"id": "keio-sagamihara", "name": "京王相模原線", "kind": "subway", "color": "#db2777", "path": "M 238.2 242.9 L 348.6 191.3 L 450.5 124.9", "stations": [{"name": "多摩境", "x": 348.6, "y": 191.3, "major": true, "dx": 0, "dy": -10}]}], "towns": [{"id": "sakai-aihara", "name": "相原町", "kana": "あいはらまち", "wardId": "sakai", "wardName": "堺地区", "fill": "#9333ea", "path": "M 232.2 283.6 L 184.2 279.8 L 134.4 276.1 L 83.3 274.4 L 34.1 275.5 L 37.3 229.1 L 41.8 184.9 L 45.0 140.5 L 45.0 93.7 L 94.0 91.5 L 139.4 88.2 L 184.3 85.9 L 231.3 85.7 L 227.1 132.8 L 276.1 135.4 L 275.4 184.3 L 277.5 235.0 L 280.6 285.6 Z", "center": {"x": 153.1, "y": 181.9}, "neighbors": ["sakai-oyama", "sakai-oyamagaoka"], "hint": "町田市最北西端。JR横浜線相原駅や法政大・東京家政学院大がある。"}, {"id": "sakai-oyamagaoka", "name": "小山ヶ丘", "kana": "おやまがおか", "wardId": "sakai", "wardName": "堺地区", "fill": "#9333ea", "path": "M 326.1 137.6 L 374.5 137.9 L 422.1 136.0 L 426.7 183.7 L 429.5 232.0 L 381.6 234.6 L 329.9 236.0 L 277.5 235.0 L 275.4 184.3 L 276.1 135.4 Z", "center": {"x": 353.5, "y": 186.4}, "neighbors": ["sakai-aihara", "sakai-oyama", "tadao-kamioyamada"], "hint": "京王相模原線「多摩境駅」周辺。コストコ多摩境や多摩ニュータウン区域。"}, {"id": "sakai-oyama", "name": "小山町", "kana": "おやままち", "wardId": "sakai", "wardName": "堺地区", "fill": "#9333ea", "path": "M 381.6 234.6 L 429.5 232.0 L 429.0 279.2 L 425.8 324.7 L 378.1 327.6 L 329.6 331.3 L 282.6 334.0 L 236.4 334.1 L 232.2 283.6 L 280.6 285.6 L 277.5 235.0 L 329.9 236.0 Z", "center": {"x": 341.8, "y": 287.9}, "neighbors": ["sakai-aihara", "sakai-oyamagaoka", "tadao-tokiwa", "tadao-yabe"], "hint": "多摩境の南側、境川沿いに広がるエリア。小山内裏公園に近い。"}, {"id": "tadao-kamioyamada", "name": "上小山田町", "kana": "かみおやまだまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 519.9 230.3 L 474.6 230.1 L 429.5 232.0 L 426.7 183.7 L 422.1 136.0 L 471.3 133.1 L 522.9 131.0 L 574.0 131.2 L 572.0 182.3 L 567.5 232.5 Z", "center": {"x": 498.0, "y": 180.7}, "neighbors": ["sakai-oyamagaoka", "tadao-sakuradai", "tadao-shimooyamada", "tadao-tokiwa"], "hint": "多摩丘陵の里山が残る忠生地区北西部。尾根緑道に接する。"}, {"id": "tadao-shimooyamada", "name": "下小山田町", "kana": "しもおやまだまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 574.0 131.2 L 621.6 134.0 L 665.7 138.0 L 663.6 189.1 L 662.0 237.3 L 615.6 235.5 L 567.5 232.5 L 572.0 182.3 Z", "center": {"x": 619.3, "y": 185.7}, "neighbors": ["tadao-kamioyamada", "tadao-sakuradai", "tadao-zushi", "tsurukawa-nozuta", "tsurukawa-onoji"], "hint": "小山田緑地や日大三高がある緑豊かなエリア。"}, {"id": "tadao-sakuradai", "name": "小山田桜台", "kana": "おやまださくらだい", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 519.9 230.3 L 567.5 232.5 L 615.6 235.5 L 612.7 283.1 L 612.4 330.1 L 561.7 328.6 L 515.0 326.0 L 516.7 278.5 Z", "center": {"x": 563.2, "y": 280.9}, "neighbors": ["tadao-kamioyamada", "tadao-negishi", "tadao-shimooyamada", "tadao-tadao", "tadao-tokiwa", "tadao-zushi"], "hint": "下小山田町の南側に広がる計画的な団地エリア。"}, {"id": "tadao-zushi", "name": "図師町", "kana": "ずしまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 615.6 235.5 L 662.0 237.3 L 707.3 236.5 L 710.3 281.2 L 714.7 326.8 L 664.5 329.4 L 612.4 330.1 L 612.7 283.1 Z", "center": {"x": 662.3, "y": 283.4}, "neighbors": ["tadao-sakuradai", "tadao-shimooyamada", "tadao-tadao", "tadao-yamazaki", "tsurukawa-nozuta"], "hint": "忠生地区北東部。鶴見川源流に近く野津田町に隣接する。"}, {"id": "tadao-tokiwa", "name": "常盤町", "kana": "ときわまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 516.7 278.5 L 515.0 326.0 L 470.9 324.2 L 425.8 324.7 L 429.0 279.2 L 429.5 232.0 L 474.6 230.1 L 519.9 230.3 Z", "center": {"x": 473.1, "y": 277.7}, "neighbors": ["sakai-oyama", "tadao-kamioyamada", "tadao-negishi", "tadao-sakuradai", "tadao-yabe"], "hint": "桜美林大学がある忠生地区西部。小山町と矢部町に接する。"}, {"id": "tadao-yabe", "name": "矢部町", "kana": "やべまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 469.9 371.5 L 471.1 421.3 L 420.1 418.3 L 370.1 417.7 L 373.4 371.9 L 378.1 327.6 L 425.8 324.7 L 470.9 324.2 Z", "center": {"x": 422.0, "y": 370.4}, "neighbors": ["sakai-oyama", "tadao-negishi", "tadao-tokiwa"], "hint": "境川沿いのエリア。JR淵野辺駅の北東側に位置する。"}, {"id": "tadao-negishi", "name": "根岸・根岸町", "kana": "ねぎし・ねぎしまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 470.9 324.2 L 515.0 326.0 L 561.7 328.6 L 563.7 377.3 L 568.0 427.5 L 520.2 425.0 L 471.1 421.3 L 469.9 371.5 Z", "center": {"x": 516.3, "y": 374.5}, "neighbors": ["tadao-kisonishi", "tadao-sakuradai", "tadao-tadao", "tadao-tokiwa", "tadao-yabe"], "hint": "忠生公園の西側。境川と町田街道に挟まれた住宅地。"}, {"id": "tadao-tadao", "name": "忠生", "kana": "ただお", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 616.9 427.5 L 568.0 427.5 L 563.7 377.3 L 561.7 328.6 L 612.4 330.1 L 664.5 329.4 L 667.0 377.0 L 667.7 425.4 Z", "center": {"x": 614.4, "y": 378.3}, "neighbors": ["tadao-kiso", "tadao-negishi", "tadao-sakuradai", "tadao-yamazaki", "tadao-zushi"], "hint": "忠生市民センター・忠生公園がある地区の中心エリア。"}, {"id": "tadao-yamazaki", "name": "山崎・山崎町", "kana": "やまざき・やまざきまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 714.7 326.8 L 762.4 323.9 L 764.9 372.5 L 764.3 421.8 L 717.8 422.9 L 667.7 425.4 L 667.0 377.0 L 664.5 329.4 Z", "center": {"x": 717.9, "y": 374.4}, "neighbors": ["machida-fujinodai", "machida-honmachida", "tadao-tadao", "tadao-zushi", "tsurukawa-nozuta", "tsurukawa-yakushidai"], "hint": "山崎団地が広がる丘陵地。薬師池公園やリス園の西側。"}, {"id": "tadao-kisonishi", "name": "木曽西", "kana": "きそにし", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 571.9 477.5 L 573.2 525.3 L 526.3 526.4 L 475.4 524.7 L 473.5 473.1 L 471.1 421.3 L 520.2 425.0 L 568.0 427.5 Z", "center": {"x": 524.4, "y": 476.5}, "neighbors": ["machida-morino", "tadao-kiso", "tadao-kisohigashi", "tadao-negishi"], "hint": "境川沿い・JR古淵駅の北東側。町田街道が通る。"}, {"id": "tadao-kiso", "name": "木曽町", "kana": "きそまち", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 568.0 427.5 L 616.9 427.5 L 667.7 425.4 L 665.7 472.9 L 618.2 475.9 L 571.9 477.5 Z", "center": {"x": 617.8, "y": 451.9}, "neighbors": ["machida-honmachida", "tadao-kisohigashi", "tadao-kisonishi", "tadao-tadao"], "hint": "木曽団地周辺。忠生と本町田・森野を結ぶエリア。"}, {"id": "tadao-kisohigashi", "name": "木曽東", "kana": "きそひがし", "wardId": "tadao", "wardName": "忠生地区", "fill": "#16a34a", "path": "M 571.9 477.5 L 618.2 475.9 L 665.7 472.9 L 662.1 518.4 L 617.3 522.0 L 573.2 525.3 Z", "center": {"x": 618.0, "y": 499.3}, "neighbors": ["machida-asahi", "machida-honmachida", "machida-morino", "tadao-kiso", "tadao-kisonishi"], "hint": "木曽団地の南東側。本町田と境川に挟まれる。"}, {"id": "tsurukawa-onoji", "name": "小野路町", "kana": "おのじまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 666.5 86.0 L 713.3 89.8 L 761.6 92.2 L 809.2 92.0 L 805.8 140.0 L 804.3 185.3 L 753.9 188.9 L 707.2 190.4 L 663.6 189.1 L 665.7 138.0 Z", "center": {"x": 733.0, "y": 141.9}, "neighbors": ["tadao-shimooyamada", "tsurukawa-nozuta", "tsurukawa-shinkoji"], "hint": "新選組ゆかりの小野路宿が残る北部の里山。多摩市に隣接。"}, {"id": "tsurukawa-nozuta", "name": "野津田町", "kana": "のづたまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 710.3 281.2 L 707.3 236.5 L 662.0 237.3 L 663.6 189.1 L 707.2 190.4 L 753.9 188.9 L 804.3 185.3 L 805.5 229.3 L 808.0 274.5 L 758.1 277.6 L 762.4 323.9 L 714.7 326.8 Z", "center": {"x": 738.8, "y": 241.9}, "neighbors": ["tadao-shimooyamada", "tadao-yamazaki", "tadao-zushi", "tsurukawa-okura", "tsurukawa-onoji", "tsurukawa-yakushidai"], "hint": "町田GIONスタジアム（野津田公園）がある広大なエリア。"}, {"id": "tsurukawa-shinkoji", "name": "真光寺・真光寺町", "kana": "しんこうじ・しんこうじまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 854.3 89.8 L 898.7 87.2 L 945.8 86.0 L 948.3 133.5 L 952.6 180.4 L 904.8 179.7 L 855.5 181.7 L 804.3 185.3 L 805.8 140.0 L 809.2 92.0 Z", "center": {"x": 877.3, "y": 135.1}, "neighbors": ["tsurukawa-hirohaka", "tsurukawa-okura", "tsurukawa-onoji", "tsurukawa-tsurukawa"], "hint": "鶴川地区最北東端。川崎市麻生区に隣接する。"}, {"id": "tsurukawa-hirohaka", "name": "広袴・広袴町", "kana": "ひろはかま・ひろばかままち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 1000.7 282.8 L 956.8 279.4 L 956.1 228.7 L 952.6 180.4 L 948.3 133.5 L 999.0 135.1 L 1051.6 137.7 L 1051.8 185.3 L 1049.4 234.2 L 1045.5 284.2 Z", "center": {"x": 1002.0, "y": 207.1}, "neighbors": ["tsurukawa-miwa", "tsurukawa-nogaya", "tsurukawa-shinkoji", "tsurukawa-tsurukawa"], "hint": "広袴公園がある真光寺の南側の住宅・自然エリア。"}, {"id": "tsurukawa-okura", "name": "大蔵町", "kana": "おおくらまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 804.3 185.3 L 855.5 181.7 L 904.8 179.7 L 908.9 226.4 L 910.3 275.7 L 859.9 273.7 L 808.0 274.5 L 805.5 229.3 Z", "center": {"x": 858.2, "y": 226.5}, "neighbors": ["tsurukawa-kanai", "tsurukawa-nozuta", "tsurukawa-shinkoji", "tsurukawa-tsurukawa"], "hint": "鶴見川沿い。野津田と鶴川駅（能ヶ谷）の間にある。"}, {"id": "tsurukawa-tsurukawa", "name": "鶴川", "kana": "つるかわ", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 956.1 228.7 L 956.8 279.4 L 910.3 275.7 L 908.9 226.4 L 904.8 179.7 L 952.6 180.4 Z", "center": {"x": 932.8, "y": 227.3}, "neighbors": ["tsurukawa-hirohaka", "tsurukawa-nogaya", "tsurukawa-okura", "tsurukawa-shinkoji"], "hint": "鶴川団地が広がる丘陵地。大蔵町と広袴の間。"}, {"id": "tsurukawa-yakushidai", "name": "薬師台", "kana": "やくしだい", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 758.1 277.6 L 808.0 274.5 L 809.9 322.5 L 809.8 372.7 L 764.9 372.5 L 762.4 323.9 Z", "center": {"x": 786.0, "y": 322.9}, "neighbors": ["machida-fujinodai", "tadao-yamazaki", "tsurukawa-kanai", "tsurukawa-nozuta"], "hint": "薬師池公園の北東に広がる落ち着いた住宅街。"}, {"id": "tsurukawa-kanai", "name": "金井・金井町", "kana": "かない・かないまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 859.9 273.7 L 910.3 275.7 L 908.2 327.3 L 903.7 379.1 L 855.7 375.4 L 809.8 372.7 L 809.9 322.5 L 808.0 274.5 Z", "center": {"x": 859.0, "y": 323.8}, "neighbors": ["tsurukawa-kanaigaoka", "tsurukawa-nogaya", "tsurukawa-okura", "tsurukawa-yakushidai"], "hint": "鶴川街道沿い。大蔵町と薬師台の間に広がる。"}, {"id": "tsurukawa-kanaigaoka", "name": "金井ヶ丘", "kana": "かないがおか", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 809.8 372.7 L 855.7 375.4 L 903.7 379.1 L 899.5 428.6 L 852.0 425.8 L 807.9 422.9 Z", "center": {"x": 853.8, "y": 400.8}, "neighbors": ["machida-fujinodai", "machida-higashitamagawa", "machida-tamagawa", "tsurukawa-kanai"], "hint": "2020年新設の町名。金井の南西・藤の台に隣接する。"}, {"id": "tsurukawa-nogaya", "name": "能ヶ谷", "kana": "のうがや", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 1000.7 282.8 L 1045.5 284.2 L 1042.6 333.3 L 1042.7 379.8 L 997.3 382.2 L 951.5 381.9 L 903.7 379.1 L 908.2 327.3 L 910.3 275.7 L 956.8 279.4 Z", "center": {"x": 976.8, "y": 332.7}, "neighbors": ["machida-higashitamagawa", "tsurukawa-hirohaka", "tsurukawa-kanai", "tsurukawa-miwa", "tsurukawa-miwamidori", "tsurukawa-tsurukawa"], "hint": "小田急線「鶴川駅」・白洲次郎旧邸「武相荘」がある地区の中心。"}, {"id": "tsurukawa-miwa", "name": "三輪町", "kana": "みわまち", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 1142.0 280.5 L 1141.2 327.5 L 1142.6 372.9 L 1090.8 376.0 L 1042.7 379.8 L 1042.6 333.3 L 1045.5 284.2 L 1049.4 234.2 L 1097.8 234.2 L 1144.8 232.2 Z", "center": {"x": 1091.3, "y": 307.2}, "neighbors": ["tsurukawa-hirohaka", "tsurukawa-miwamidori", "tsurukawa-nogaya"], "hint": "鶴川地区最東端。横浜市青葉区・こどもの国に隣接する。"}, {"id": "tsurukawa-miwamidori", "name": "三輪緑山", "kana": "みわみどりやま", "wardId": "tsurukawa", "wardName": "鶴川地区", "fill": "#d97706", "path": "M 1090.8 376.0 L 1142.6 372.9 L 1144.9 418.3 L 1094.2 420.2 L 1046.0 424.0 L 998.4 427.7 L 997.3 382.2 L 1042.7 379.8 Z", "center": {"x": 1067.8, "y": 400.0}, "neighbors": ["machida-higashitamagawa", "tsurukawa-miwa", "tsurukawa-nogaya"], "hint": "三輪の南側に広がる緑豊かな計画住宅街。"}, {"id": "machida-honmachida", "name": "本町田", "kana": "ほんまちだ", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 667.7 425.4 L 717.8 422.9 L 764.3 421.8 L 761.4 469.9 L 758.2 517.0 L 709.6 516.5 L 662.1 518.4 L 665.7 472.9 Z", "center": {"x": 714.3, "y": 470.4}, "neighbors": ["machida-asahi", "machida-fujinodai", "machida-minamioya", "tadao-kiso", "tadao-kisohigashi", "tadao-yamazaki"], "hint": "薬師池公園・町田リス園・菅原神社がある歴史ある広いエリア。"}, {"id": "machida-fujinodai", "name": "藤の台", "kana": "ふじのだい", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 764.9 372.5 L 809.8 372.7 L 807.9 422.9 L 805.9 471.6 L 761.4 469.9 L 764.3 421.8 Z", "center": {"x": 786.3, "y": 422.1}, "neighbors": ["machida-honmachida", "machida-minamioya", "machida-tamagawa", "tadao-yamazaki", "tsurukawa-kanaigaoka", "tsurukawa-yakushidai"], "hint": "2020年新設。藤の台団地を中心とする本町田東側のエリア。"}, {"id": "machida-asahi", "name": "旭町", "kana": "あさひまち", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 617.3 522.0 L 662.1 518.4 L 709.6 516.5 L 706.3 562.7 L 659.0 563.2 L 615.1 566.2 Z", "center": {"x": 660.3, "y": 540.8}, "neighbors": ["machida-honmachida", "machida-minamioya", "machida-morino", "machida-nakamachi", "tadao-kisohigashi"], "hint": "町田市立中央図書館や町田市民病院がある文教・公共エリア。"}, {"id": "machida-morino", "name": "森野", "kana": "もりの", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 526.3 526.4 L 573.2 525.3 L 617.3 522.0 L 615.1 566.2 L 613.6 610.9 L 567.9 614.2 L 520.2 618.0 L 524.6 573.2 Z", "center": {"x": 571.4, "y": 570.3}, "neighbors": ["machida-asahi", "machida-haramachida", "machida-nakamachi", "tadao-kisohigashi", "tadao-kisonishi"], "hint": "町田市役所・小田急町田駅北口がある行政の中心。"}, {"id": "machida-nakamachi", "name": "中町", "kana": "なかまち", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 615.1 566.2 L 659.0 563.2 L 706.3 562.7 L 706.4 611.2 L 658.7 609.6 L 613.6 610.9 Z", "center": {"x": 658.4, "y": 586.1}, "neighbors": ["machida-asahi", "machida-haramachida", "machida-minamioya", "machida-morino"], "hint": "原町田の北側。町田天満宮や旧市役所跡（シバヒロ）がある。"}, {"id": "machida-haramachida", "name": "原町田", "kana": "はらまちだ", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 616.7 708.0 L 564.9 707.9 L 565.3 659.8 L 567.9 614.2 L 613.6 610.9 L 658.7 609.6 L 706.4 611.2 L 709.6 662.4 L 713.7 714.4 L 666.2 710.6 Z", "center": {"x": 638.0, "y": 658.2}, "neighbors": ["machida-morino", "machida-nakamachi", "minami-kanamori", "minami-kogasaka"], "hint": "JR・小田急「町田駅」周辺。百貨店や商店街が集まる市内最大の繁華街。"}, {"id": "machida-minamioya", "name": "南大谷", "kana": "みなみおおや", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 807.5 567.7 L 810.5 618.0 L 757.9 614.7 L 706.4 611.2 L 706.3 562.7 L 709.6 516.5 L 758.2 517.0 L 761.4 469.9 L 805.9 471.6 L 805.6 519.2 Z", "center": {"x": 762.1, "y": 550.4}, "neighbors": ["machida-asahi", "machida-fujinodai", "machida-honmachida", "machida-nakamachi", "machida-tamagawa", "minami-kogasaka", "minami-nishinaruse"], "hint": "恩田川沿い。原町田・本町田と玉川学園に挟まれた住宅地。"}, {"id": "machida-tamagawa", "name": "玉川学園", "kana": "たまがわがくえん", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 851.9 521.6 L 805.6 519.2 L 805.9 471.6 L 807.9 422.9 L 852.0 425.8 L 899.5 428.6 L 949.3 429.5 L 949.4 475.0 L 951.4 520.6 L 900.0 522.2 Z", "center": {"x": 873.6, "y": 475.2}, "neighbors": ["machida-fujinodai", "machida-higashitamagawa", "machida-minamioya", "minami-naruse", "minami-nishinaruse", "tsurukawa-kanaigaoka"], "hint": "小田急線「玉川学園前駅」・玉川大学がある閑静な学園住宅地。"}, {"id": "machida-higashitamagawa", "name": "東玉川学園", "kana": "ひがしたまがわがくえん", "wardId": "machida", "wardName": "町田地区", "fill": "#e11d48", "path": "M 951.5 381.9 L 997.3 382.2 L 998.4 427.7 L 1001.3 472.0 L 1004.0 517.5 L 951.4 520.6 L 949.4 475.0 L 949.3 429.5 L 899.5 428.6 L 903.7 379.1 Z", "center": {"x": 961.7, "y": 440.7}, "neighbors": ["machida-tamagawa", "minami-narusedai", "tsurukawa-kanaigaoka", "tsurukawa-miwamidori", "tsurukawa-nogaya"], "hint": "玉川学園の東側。横浜市青葉区（奈良町）に隣接する。"}, {"id": "minami-kogasaka", "name": "高ヶ坂", "kana": "こがさか", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 706.4 611.2 L 757.9 614.7 L 810.5 618.0 L 812.4 669.0 L 811.6 718.3 L 761.9 717.5 L 713.7 714.4 L 709.6 662.4 Z", "center": {"x": 760.3, "y": 666.4}, "neighbors": ["machida-haramachida", "machida-minamioya", "minami-kanamori", "minami-kanamorihigashi", "minami-minaminaruse"], "hint": "恩田川沿い。原町田の東側、JR横浜線沿いに広がる住宅地。"}, {"id": "minami-kanamori", "name": "金森", "kana": "かなもり", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 666.2 710.6 L 713.7 714.4 L 761.9 717.5 L 761.5 766.0 L 759.4 811.8 L 716.0 812.4 L 670.1 810.6 L 620.3 807.9 L 619.4 758.6 L 616.7 708.0 Z", "center": {"x": 693.4, "y": 763.3}, "neighbors": ["machida-haramachida", "minami-kanamorihigashi", "minami-kogasaka"], "hint": "境川沿い・原町田の南側。相模原市南区に隣接する。"}, {"id": "minami-kanamorihigashi", "name": "金森東", "kana": "かなもりひがし", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 811.6 718.3 L 860.7 716.2 L 856.4 760.9 L 852.1 804.9 L 804.2 808.8 L 759.4 811.8 L 761.5 766.0 L 761.9 717.5 Z", "center": {"x": 808.2, "y": 764.5}, "neighbors": ["minami-kanamori", "minami-kogasaka", "minami-minamimachida", "minami-minaminaruse", "minami-narusegaoka", "minami-ogawa"], "hint": "金森の東側。成瀬駅と町田駅の間に位置する住宅地。"}, {"id": "minami-nishinaruse", "name": "西成瀬", "kana": "にしなるせ", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 805.6 519.2 L 851.9 521.6 L 856.1 569.9 L 860.5 619.5 L 810.5 618.0 L 807.5 567.7 Z", "center": {"x": 832.0, "y": 569.0}, "neighbors": ["machida-minamioya", "machida-tamagawa", "minami-minaminaruse", "minami-naruse"], "hint": "南大谷の東・成瀬の西側に広がる丘陵住宅地。"}, {"id": "minami-naruse", "name": "成瀬", "kana": "なるせ", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 851.9 521.6 L 900.0 522.2 L 951.4 520.6 L 953.5 567.8 L 953.9 616.1 L 952.3 663.7 L 908.4 666.7 L 862.4 669.0 L 860.5 619.5 L 856.1 569.9 Z", "center": {"x": 905.9, "y": 594.1}, "neighbors": ["machida-tamagawa", "minami-minaminaruse", "minami-narusedai", "minami-nishinaruse", "minami-tsukushino"], "hint": "町田市立総合体育館や恩田川の桜並木があるエリア。"}, {"id": "minami-narusedai", "name": "成瀬台", "kana": "なるせだい", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 1053.9 564.0 L 1050.5 613.9 L 1002.0 614.0 L 953.9 616.1 L 953.5 567.8 L 951.4 520.6 L 1004.0 517.5 L 1054.0 514.9 Z", "center": {"x": 1004.5, "y": 565.2}, "neighbors": ["machida-higashitamagawa", "minami-naruse", "minami-tsukushino"], "hint": "こどもの国の西側に広がる緑豊かな高台住宅地。"}, {"id": "minami-minaminaruse", "name": "南成瀬", "kana": "みなみなるせ", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 860.7 716.2 L 811.6 718.3 L 812.4 669.0 L 810.5 618.0 L 860.5 619.5 L 862.4 669.0 L 908.4 666.7 L 952.3 663.7 L 950.0 709.6 L 906.6 712.7 Z", "center": {"x": 874.1, "y": 680.5}, "neighbors": ["minami-kanamorihigashi", "minami-kogasaka", "minami-naruse", "minami-narusegaoka", "minami-nishinaruse", "minami-tsukushino"], "hint": "JR横浜線「成瀬駅」北口周辺。南地区北部の生活拠点。"}, {"id": "minami-narusegaoka", "name": "成瀬が丘", "kana": "なるせがおか", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 860.7 716.2 L 906.6 712.7 L 950.0 709.6 L 948.8 754.9 L 903.6 757.1 L 856.4 760.9 Z", "center": {"x": 905.1, "y": 735.0}, "neighbors": ["minami-kanamorihigashi", "minami-minaminaruse", "minami-ogawa"], "hint": "JR横浜線「成瀬駅」南口周辺。高台に住宅街が広がる。"}, {"id": "minami-tsukushino", "name": "つくし野", "kana": "つくしの", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 994.5 708.6 L 950.0 709.6 L 952.3 663.7 L 953.9 616.1 L 1002.0 614.0 L 1050.5 613.9 L 1045.9 662.5 L 1042.8 710.0 Z", "center": {"x": 997.8, "y": 662.0}, "neighbors": ["minami-minaminaruse", "minami-minamitsukushino", "minami-naruse", "minami-narusedai", "minami-ogawa"], "hint": "東急田園都市線「つくし野駅」周辺。美しい街並みの計画住宅地。"}, {"id": "minami-ogawa", "name": "小川", "kana": "おがわ", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 903.6 757.1 L 948.8 754.9 L 950.0 709.6 L 994.5 708.6 L 994.2 755.4 L 997.3 804.4 L 950.1 802.0 L 901.7 802.1 L 852.1 804.9 L 856.4 760.9 Z", "center": {"x": 937.5, "y": 766.6}, "neighbors": ["minami-kanamorihigashi", "minami-minamimachida", "minami-minamitsukushino", "minami-narusegaoka", "minami-tsukushino", "minami-tsuruma"], "hint": "金森東とつくし野の間。国道246号や東急線に近いエリア。"}, {"id": "minami-minamitsukushino", "name": "南つくし野", "kana": "みなみつくしの", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 1042.8 710.0 L 1093.6 712.5 L 1095.1 760.8 L 1097.2 810.7 L 1045.9 808.0 L 997.3 804.4 L 994.2 755.4 L 994.5 708.6 Z", "center": {"x": 1043.0, "y": 758.0}, "neighbors": ["minami-ogawa", "minami-tsukushino", "minami-tsuruma"], "hint": "東急田園都市線「すずかけ台駅」周辺。東京科学大すずかけ台キャンパス近く。"}, {"id": "minami-minamimachida", "name": "南町田", "kana": "みなみまちだ", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 903.9 900.5 L 851.9 899.4 L 803.3 900.8 L 802.0 853.7 L 804.2 808.8 L 852.1 804.9 L 901.7 802.1 L 950.1 802.0 L 953.2 852.0 L 956.3 903.8 Z", "center": {"x": 875.9, "y": 850.0}, "neighbors": ["minami-kanamorihigashi", "minami-ogawa", "minami-tsuruma"], "hint": "南町田グランベリーパーク駅の北西側。国道16号沿い。"}, {"id": "minami-tsuruma", "name": "鶴間", "kana": "つるま", "wardId": "minami", "wardName": "南地区", "fill": "#0284c7", "path": "M 1045.9 808.0 L 1097.2 810.7 L 1098.2 861.1 L 1097.0 909.7 L 1051.6 910.1 L 1005.6 907.7 L 956.3 903.8 L 953.2 852.0 L 950.1 802.0 L 997.3 804.4 Z", "center": {"x": 1025.8, "y": 857.7}, "neighbors": ["minami-minamimachida", "minami-minamitsukushino", "minami-ogawa"], "hint": "南町田グランベリーパーク・鶴間公園・東名横浜町田ICがある最南東端。"}]};
+
+    const WARD_BY_ID = Object.fromEntries(SAPPORO_DATA.wards.map(w => [w.id, w]));
+    const TOWN_BY_ID = Object.fromEntries(SAPPORO_DATA.towns.map(t => [t.id, t]));
+
+    // =========================================================================
+    // 2. SOUND ENGINE (Web Audio API)
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      ensureCtx() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      playTone(freq, duration, type = "sine", gainVal = 0.13, delay = 0) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      pickup() { this.playTone(520, 0.06, "triangle", 0.09); },
+      snap() {
+        this.playTone(587.33, 0.12, "sine", 0.15, 0);
+        this.playTone(880, 0.18, "sine", 0.15, 0.06);
+      },
+      miss() {
+        this.playTone(210, 0.14, "sawtooth", 0.06, 0);
+        this.playTone(170, 0.16, "sawtooth", 0.06, 0.07);
+      },
+      clear() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, 0.28, "triangle", 0.15, i * 0.09));
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      stageId: "all-city", // "all-city" or any ward id ("kita", "chuo", ...)
+      filterWardId: "all", // ward filter chip in all-city mode
+      activeTowns: [],
+      placedIds: new Set(),
+      selectedPieceId: null,
+      hintLevel: 0,
+      hintTargetId: null,
+      hintCount: 0,
+      showGuide: true,
+      startTime: null,
+      elapsedMs: 0,
+      timerId: null,
+      isCompleted: false,
+      viewBox: { ...SAPPORO_DATA.cityViewBox },
+      baseViewBox: { ...SAPPORO_DATA.cityViewBox },
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      dragging: null,
+      activePointers: new Map(),
+      panStart: null,
+      pinchStart: null
+    };
+
+    const dom = {
+      headerSubtitle: document.getElementById("headerSubtitle"),
+      timerDisplay: document.getElementById("timerDisplay"),
+      progressCount: document.getElementById("progressCount"),
+      totalCount: document.getElementById("totalCount"),
+      remainingCount: document.getElementById("remainingCount"),
+      muteBtn: document.getElementById("muteBtn"),
+      soundOnIcon: document.getElementById("soundOnIcon"),
+      soundOffIcon: document.getElementById("soundOffIcon"),
+      resetBtn: document.getElementById("resetBtn"),
+      dataModalBtn: document.getElementById("dataModalBtn"),
+      mapContainer: document.getElementById("mapContainer"),
+      mapSvg: document.getElementById("mapSvg"),
+      viewportGroup: document.getElementById("viewportGroup"),
+      wardOutlineLayer: document.getElementById("wardOutlineLayer"),
+      riverLayer: document.getElementById("riverLayer"),
+      railLayer: document.getElementById("railLayer"),
+      slotsLayer: document.getElementById("slotsLayer"),
+      placedLabelsLayer: document.getElementById("placedLabelsLayer"),
+      wardFilterWrapper: document.getElementById("wardFilterWrapper"),
+      wardFilterBar: document.getElementById("wardFilterBar"),
+      wardScrollLeftBtn: document.getElementById("wardScrollLeftBtn"),
+      wardScrollRightBtn: document.getElementById("wardScrollRightBtn"),
+      transitLegend: document.getElementById("transitLegend"),
+      pieceTray: document.getElementById("pieceTray"),
+      hintBtn: document.getElementById("hintBtn"),
+      hintBanner: document.getElementById("hintBanner"),
+      hintTargetBadge: document.getElementById("hintTargetBadge"),
+      hintText: document.getElementById("hintText"),
+      closeHintBtn: document.getElementById("closeHintBtn"),
+      selectedStrip: document.getElementById("selectedStrip"),
+      selectedPieceName: document.getElementById("selectedPieceName"),
+      clearSelectionBtn: document.getElementById("clearSelectionBtn"),
+      toast: document.getElementById("toast"),
+      zoomInBtn: document.getElementById("zoomInBtn"),
+      zoomOutBtn: document.getElementById("zoomOutBtn"),
+      zoomResetBtn: document.getElementById("zoomResetBtn"),
+      guideToggleBtn: document.getElementById("guideToggleBtn"),
+      bestTimeBadge: document.getElementById("bestTimeBadge"),
+      bestTimeText: document.getElementById("bestTimeText"),
+      ghostLayer: document.getElementById("ghostLayer"),
+      ghostGroup: document.getElementById("ghostGroup"),
+      clearModal: document.getElementById("clearModal"),
+      clearTitle: document.getElementById("clearTitle"),
+      clearTime: document.getElementById("clearTime"),
+      clearHint: document.getElementById("clearHint"),
+      newRecordBadge: document.getElementById("newRecordBadge"),
+      shareXBtn: document.getElementById("shareXBtn"),
+      copyResultBtn: document.getElementById("copyResultBtn"),
+      playAgainBtn: document.getElementById("playAgainBtn"),
+      closeClearBtn: document.getElementById("closeClearBtn"),
+      dataModal: document.getElementById("dataModal"),
+      closeDataModalBtn: document.getElementById("closeDataModalBtn"),
+      jsonPreview: document.getElementById("jsonPreview"),
+      copyJsonBtn: document.getElementById("copyJsonBtn"),
+      downloadJsonBtn: document.getElementById("downloadJsonBtn")
+    };
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    // =========================================================================
+    // 4. UTILITIES
+    // =========================================================================
+    function formatTime(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      const tenths = Math.floor((ms % 1000) / 100);
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      dom.toast.textContent = msg;
+      dom.toast.classList.remove("opacity-0");
+      dom.toast.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.remove("opacity-100");
+        dom.toast.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    function getBestTime(stageId) {
+      try {
+        const raw = localStorage.getItem(`machida_all_puzzle_best_${stageId}`);
+        return raw ? Number(raw) : null;
+      } catch { return null; }
+    }
+
+    function saveBestTime(stageId, ms) {
+      try {
+        const prev = getBestTime(stageId);
+        if (prev === null || ms < prev) {
+          localStorage.setItem(`machida_all_puzzle_best_${stageId}`, String(ms));
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    function updateBestTimeDisplay() {
+      const best = getBestTime(state.stageId);
+      if (best !== null) {
+        dom.bestTimeText.textContent = formatTime(best);
+        dom.bestTimeBadge.classList.remove("hidden");
+      } else {
+        dom.bestTimeBadge.classList.add("hidden");
+      }
+    }
+
+    function getPathBBox(pathStr) {
+      const nums = pathStr.match(/-?\d+(\.\d+)?/g);
+      if (!nums || nums.length < 2) return { x: 0, y: 0, w: 100, h: 100 };
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i < nums.length - 1; i += 2) {
+        const x = parseFloat(nums[i]);
+        const y = parseFloat(nums[i + 1]);
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      return { x: minX, y: minY, w: Math.max(10, maxX - minX), h: Math.max(10, maxY - minY) };
+    }
+
+    function clientToSvgPoint(clientX, clientY) {
+      const pt = dom.mapSvg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = dom.viewportGroup.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      const res = pt.matrixTransform(ctm.inverse());
+      return { x: res.x, y: res.y };
+    }
+
+    function getScreenScale() {
+      const ctm = dom.viewportGroup.getScreenCTM();
+      return ctm ? ctm.a : 1;
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // =========================================================================
+    // 5. TIMER
+    // =========================================================================
+    function startTimerIfNeeded() {
+      if (state.timerId || state.isCompleted) return;
+      state.startTime = performance.now() - state.elapsedMs;
+      state.timerId = setInterval(() => {
+        state.elapsedMs = performance.now() - state.startTime;
+        dom.timerDisplay.textContent = formatTime(state.elapsedMs);
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function resetTimer() {
+      stopTimer();
+      state.startTime = null;
+      state.elapsedMs = 0;
+      dom.timerDisplay.textContent = "00:00.0";
+    }
+
+    // =========================================================================
+    // 6. STAGE LOADING & MAP RENDERING
+    // =========================================================================
+    function loadStage() {
+      state.stageId = "all-city";
+      state.filterWardId = "all";
+      state.placedIds.clear();
+      state.selectedPieceId = null;
+      state.hintLevel = 0;
+      state.hintTargetId = null;
+      state.hintCount = 0;
+      state.isCompleted = false;
+      resetTimer();
+      hideHintBanner();
+      dom.clearModal.classList.add("hidden");
+
+      state.activeTowns = [...SAPPORO_DATA.towns];
+      state.baseViewBox = { ...SAPPORO_DATA.cityViewBox };
+      dom.headerSubtitle.textContent = `町田市全体（全5地区・${state.activeTowns.length}町名）`;
+
+      shuffleArray(state.activeTowns);
+      resetViewport();
+      renderMap();
+      renderWardFilterBar();
+      renderTray();
+      updateStats();
+      updateBestTimeDisplay();
+    }
+
+    function resetViewport() {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      applyViewport();
+    }
+
+    function applyViewport() {
+      const b = state.baseViewBox;
+      const w = b.w / state.zoom;
+      const h = b.h / state.zoom;
+      const x = b.x + (b.w - w) / 2 - state.panX;
+      const y = b.y + (b.h - h) / 2 - state.panY;
+      state.viewBox = { x, y, w, h };
+      dom.mapSvg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+    }
+
+    function renderMap() {
+      dom.slotsLayer.innerHTML = "";
+      dom.riverLayer.innerHTML = "";
+      dom.wardOutlineLayer.innerHTML = "";
+      dom.placedLabelsLayer.innerHTML = "";
+      dom.railLayer.innerHTML = "";
+
+      // 1. Playable town slots (soft ward tint when unplaced, unified ward color when placed)
+      for (const town of state.activeTowns) {
+        const isPlaced = state.placedIds.has(town.id);
+        const wardTint = WARD_BY_ID[town.wardId]?.lightFill || "#ffffff";
+        const slot = createSvgEl("path", {
+          d: town.path,
+          "data-town-id": town.id,
+          class: `slot-path ${isPlaced ? "placed" : ""}`,
+          style: `fill: ${isPlaced ? town.fill : wardTint};`
+        });
+        slot.addEventListener("click", (e) => {
+          if (!state.selectedPieceId || state.placedIds.has(town.id)) return;
+          e.stopPropagation();
+          attemptTapPlace(state.selectedPieceId, town.id);
+        });
+        dom.slotsLayer.appendChild(slot);
+
+        if (isPlaced) {
+          appendPlacedLabel(town);
+        }
+      }
+
+      // 2. Ward borders (gray), Sapporo outer border (black), and ward names (darker tone + white outline)
+      for (const w of SAPPORO_DATA.wards) {
+        dom.wardOutlineLayer.appendChild(createSvgEl("path", {
+          d: w.outlinePath,
+          fill: "none",
+          stroke: "#94a3b8",
+          "stroke-width": "1.9",
+          "stroke-linejoin": "round"
+        }));
+      }
+      dom.wardOutlineLayer.appendChild(createSvgEl("path", {
+        d: SAPPORO_DATA.cityOutlinePath,
+        fill: "none",
+        stroke: "#0f172a",
+        "stroke-width": "3",
+        "stroke-linejoin": "round"
+      }));
+      for (const w of SAPPORO_DATA.wards) {
+        const wLbl = createSvgEl("text", {
+          x: w.labelPos.x,
+          y: w.labelPos.y,
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          fill: w.labelColor || w.color,
+          stroke: "#ffffff",
+          "stroke-width": "5",
+          "stroke-linejoin": "round",
+          "paint-order": "stroke",
+          "font-size": "20",
+          "font-weight": "800",
+          opacity: "0.82"
+        });
+        wLbl.textContent = w.name;
+        dom.wardOutlineLayer.appendChild(wLbl);
+      }
+
+      // 3. Rivers (below labels) & JR / Subway / Tram (ABOVE placedLabelsLayer so station names stay on top of town names)
+      dom.transitLegend.classList.toggle("hidden", !state.showGuide);
+      if (state.showGuide) {
+        for (const g of SAPPORO_DATA.guides) {
+          dom.riverLayer.appendChild(createSvgEl("path", {
+            d: g.path,
+            fill: "none",
+            stroke: "#bae6fd",
+            "stroke-width": "5.5",
+            "stroke-linecap": "round",
+            opacity: "0.68"
+          }));
+        }
+
+        for (const line of SAPPORO_DATA.railLines) {
+          if (line.kind === "jr") {
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: line.color,
+              "stroke-width": "4.4",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              opacity: "0.88"
+            }));
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: "#ffffff",
+              "stroke-width": "2.1",
+              "stroke-dasharray": "7 7",
+              "stroke-linecap": "butt",
+              "stroke-linejoin": "round",
+              opacity: "0.95"
+            }));
+          } else if (line.kind === "tram") {
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: "#ffffff",
+              "stroke-width": "4.8",
+              "stroke-linejoin": "round",
+              opacity: "0.9"
+            }));
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: line.color,
+              "stroke-width": "2.6",
+              "stroke-dasharray": "5 3",
+              "stroke-linejoin": "round",
+              opacity: "0.95"
+            }));
+          } else {
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: "#ffffff",
+              "stroke-width": "5.2",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              opacity: "0.88"
+            }));
+            dom.railLayer.appendChild(createSvgEl("path", {
+              d: line.path,
+              fill: "none",
+              stroke: line.color,
+              "stroke-width": "3.2",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              opacity: "0.94"
+            }));
+          }
+        }
+
+        // Station markers & labels (always rendered on top of town names)
+        for (const line of SAPPORO_DATA.railLines) {
+          for (const st of line.stations) {
+            dom.railLayer.appendChild(createSvgEl("circle", {
+              cx: st.x,
+              cy: st.y,
+              r: "3.8",
+              fill: "#ffffff",
+              stroke: line.color,
+              "stroke-width": "2"
+            }));
+            const txt = createSvgEl("text", {
+              x: st.x + (st.dx || 0),
+              y: st.y + (st.dy || -8),
+              "text-anchor": "middle",
+              "dominant-baseline": "central",
+              fill: "#0f172a",
+              stroke: "rgba(255,255,255,0.95)",
+              "stroke-width": "3.2",
+              "paint-order": "stroke",
+              "font-size": "9.8",
+              "font-weight": "700"
+            });
+            txt.textContent = st.name;
+            dom.railLayer.appendChild(txt);
+          }
+        }
+      }
+    }
+
+    function appendPlacedLabel(town) {
+      const isAllCity = state.stageId === "all-city";
+      const len = town.name.length;
+      const baseSize = isAllCity ? 10 : 12.5;
+      const fontSize = len >= 8 ? baseSize * 0.78 : len >= 6 ? baseSize * 0.88 : baseSize;
+
+      const txt = createSvgEl("text", {
+        x: town.center.x,
+        y: town.center.y,
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        fill: "#ffffff",
+        stroke: "rgba(15,23,42,0.55)",
+        "stroke-width": "2.6",
+        "paint-order": "stroke",
+        "font-size": String(fontSize.toFixed(1)),
+        "font-weight": "700"
+      });
+      txt.textContent = town.name;
+      dom.placedLabelsLayer.appendChild(txt);
+    }
+
+    // =========================================================================
+    // 7. WARD FILTER BAR & PIECE TRAY
+    // =========================================================================
+    function renderWardFilterBar() {
+      if (state.stageId !== "all-city") {
+        dom.wardFilterWrapper.classList.add("hidden");
+        return;
+      }
+      dom.wardFilterWrapper.classList.remove("hidden");
+      dom.wardFilterBar.innerHTML = "";
+
+      const unplacedByWard = {};
+      let totalUnplaced = 0;
+      for (const t of state.activeTowns) {
+        if (!state.placedIds.has(t.id)) {
+          unplacedByWard[t.wardId] = (unplacedByWard[t.wardId] || 0) + 1;
+          totalUnplaced++;
+        }
+      }
+
+      const makeChip = (id, label, count, color) => {
+        const active = state.filterWardId === id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `px-2 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition flex items-center gap-1 border ${
+          active
+            ? "text-white shadow-sm"
+            : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+        }`;
+        if (active) {
+          btn.style.backgroundColor = color || "#0f172a";
+          btn.style.borderColor = color || "#0f172a";
+        }
+        const dot = color && !active
+          ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>`
+          : "";
+        btn.innerHTML = `${dot}<span>${label}</span><span class="opacity-80 text-[10px]">${count}</span>`;
+        btn.addEventListener("click", () => {
+          state.filterWardId = id;
+          renderWardFilterBar();
+          renderTray();
+        });
+        return btn;
+      };
+
+      dom.wardFilterBar.appendChild(makeChip("all", "すべて", totalUnplaced, null));
+      for (const w of SAPPORO_DATA.wards) {
+        const cnt = unplacedByWard[w.id] || 0;
+        dom.wardFilterBar.appendChild(makeChip(w.id, w.name.replace("地区", ""), cnt, w.color));
+      }
+    }
+
+    function renderTray() {
+      dom.pieceTray.innerHTML = "";
+      let unplaced = state.activeTowns.filter(t => !state.placedIds.has(t.id));
+
+      if (state.stageId === "all-city" && state.filterWardId !== "all") {
+        unplaced = unplaced.filter(t => t.wardId === state.filterWardId);
+      }
+
+      if (unplaced.length === 0) {
+        const allDone = state.placedIds.size === state.activeTowns.length;
+        dom.pieceTray.innerHTML = `
+          <div class="col-span-full py-8 text-center text-slate-400 text-xs space-y-1">
+            <div class="text-2xl">${allDone ? "✨" : "✅"}</div>
+            <div class="font-semibold text-slate-600">
+              ${allDone ? "すべてのピースを配置しました！" : "この地区のピースはすべて配置済みです"}
+            </div>
+          </div>`;
+        updateSelectedStrip();
+        return;
+      }
+
+      const appendCard = (town) => {
+        const bbox = getPathBBox(town.path);
+        const pad = Math.max(bbox.w, bbox.h) * 0.14;
+        const vb = `${bbox.x - pad} ${bbox.y - pad} ${bbox.w + pad * 2} ${bbox.h + pad * 2}`;
+        const isSelected = state.selectedPieceId === town.id;
+        const wardColor = WARD_BY_ID[town.wardId]?.color || "#0284c7";
+
+        const card = document.createElement("div");
+        card.className = `piece-card bg-white border border-slate-200 hover:border-sky-400 rounded-xl p-2 flex flex-col items-center justify-between gap-1 shadow-sm select-none relative ${isSelected ? "selected" : ""}`;
+        card.dataset.townId = town.id;
+
+        const wardBadge = `<span class="absolute top-1 left-1.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full text-white" style="background:${wardColor}">${town.wardName.replace("地区","")}</span>`;
+
+        card.innerHTML = `
+          ${wardBadge}
+          <div class="w-full h-11 sm:h-12 flex items-center justify-center pointer-events-none">
+            <svg viewBox="${vb}" class="w-full h-full max-w-[84px] drop-shadow-sm">
+              <path d="${town.path}" fill="${town.fill}" stroke="#ffffff" stroke-width="${Math.max(2, bbox.w * 0.025)}" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="text-center leading-tight pointer-events-none w-full">
+            <div class="text-xs font-bold text-slate-800 truncate">${town.name}</div>
+            <div class="text-[10px] text-slate-500 truncate">${town.kana}</div>
+          </div>
+        `;
+
+        card.addEventListener("pointerdown", (e) => onPiecePointerDown(e, town, card));
+        dom.pieceTray.appendChild(card);
+      };
+
+      if (state.filterWardId === "all") {
+        // Group pieces cleanly by ward with section headers
+        for (const w of SAPPORO_DATA.wards) {
+          const wardTowns = unplaced.filter(t => t.wardId === w.id);
+          if (wardTowns.length === 0) continue;
+
+          const hdr = document.createElement("div");
+          hdr.className = "col-span-full flex items-center justify-between px-2.5 py-1 rounded-lg text-xs font-bold mt-1 first:mt-0 border";
+          hdr.style.backgroundColor = w.lightFill;
+          hdr.style.borderColor = w.color + "44";
+          hdr.style.color = w.labelColor || w.color;
+          hdr.innerHTML = `
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${w.color}"></span>
+              <span>${w.name}</span>
+            </span>
+            <span class="text-[10px] font-semibold opacity-80">残り ${wardTowns.length}</span>
+          `;
+          dom.pieceTray.appendChild(hdr);
+
+          for (const town of wardTowns) {
+            appendCard(town);
+          }
+        }
+      } else {
+        for (const town of unplaced) {
+          appendCard(town);
+        }
+      }
+      updateSelectedStrip();
+    }
+
+    function updateSelectedStrip() {
+      if (!state.selectedPieceId) {
+        dom.selectedStrip.classList.add("hidden");
+        return;
+      }
+      const town = TOWN_BY_ID[state.selectedPieceId];
+      if (!town || state.placedIds.has(town.id)) {
+        state.selectedPieceId = null;
+        dom.selectedStrip.classList.add("hidden");
+        return;
+      }
+      dom.selectedPieceName.textContent = `${town.name}（${town.wardName}）`;
+      dom.selectedStrip.classList.remove("hidden");
+    }
+
+    function updateStats() {
+      const placed = state.placedIds.size;
+      const total = state.activeTowns.length;
+      dom.progressCount.textContent = placed;
+      dom.totalCount.textContent = total;
+      dom.remainingCount.textContent = total - placed;
+    }
+
+    // =========================================================================
+    // 8. DRAG & DROP + SNAP ENGINE
+    // =========================================================================
+    const SNAP_RADIUS = 38; // SVG units (fits unified city mesh cleanly)
+
+    function onPiecePointerDown(e, town, cardEl) {
+      const isTouch = e.pointerType === "touch";
+      if (!isTouch && e.button !== 0) return;
+
+      // For mouse/pen: prevent default & start instant drag tracking.
+      // For touch: DO NOT preventDefault on down so native vertical scrolling of #pieceTray works smoothly!
+      // On touch, holding for 160ms activates drag mode; quick swipe scrolls the tray; tap selects the piece.
+      if (!isTouch) {
+        e.preventDefault();
+      }
+      startTimerIfNeeded();
+
+      const dragState = {
+        town,
+        cardEl,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        isTouch,
+        dragReady: !isTouch,
+        moved: false,
+        cancelledByScroll: false,
+        holdTimer: null
+      };
+      state.dragging = dragState;
+
+      const beginGhostDrag = (cx, cy) => {
+        if (dragState.moved || dragState.cancelledByScroll) return;
+        dragState.dragReady = true;
+        dragState.moved = true;
+        SoundFX.pickup();
+        if (isTouch && navigator.vibrate) {
+          try { navigator.vibrate(15); } catch {}
+        }
+        cardEl.classList.add("dragging-source", "touch-drag-active");
+        try { cardEl.setPointerCapture(dragState.pointerId); } catch {}
+        initGhostPiece(town);
+        updateGhostPosition(cx, cy, isTouch);
+      };
+
+      if (!isTouch) {
+        try { cardEl.setPointerCapture(e.pointerId); } catch {}
+      } else {
+        // Long-press 160ms on touch starts dragging the piece out of the tray
+        dragState.holdTimer = setTimeout(() => {
+          if (state.dragging === dragState && !dragState.cancelledByScroll) {
+            beginGhostDrag(dragState.lastX, dragState.lastY);
+          }
+        }, 160);
+      }
+
+      const cleanup = () => {
+        if (dragState.holdTimer) {
+          clearTimeout(dragState.holdTimer);
+          dragState.holdTimer = null;
+        }
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        cardEl.classList.remove("dragging-source", "touch-drag-active");
+        dom.ghostLayer.classList.add("hidden");
+      };
+
+      const onMove = (ev) => {
+        if (state.dragging !== dragState || ev.pointerId !== dragState.pointerId) return;
+        dragState.lastX = ev.clientX;
+        dragState.lastY = ev.clientY;
+        const dx = ev.clientX - dragState.startX;
+        const dy = ev.clientY - dragState.startY;
+        const distMoved = Math.hypot(dx, dy);
+
+        if (isTouch && !dragState.dragReady) {
+          // User moved finger before 160ms hold -> let browser scroll #pieceTray natively!
+          if (distMoved > 8) {
+            dragState.cancelledByScroll = true;
+            cleanup();
+            state.dragging = null;
+          }
+          return;
+        }
+
+        if (!dragState.moved && distMoved > 6) {
+          beginGhostDrag(ev.clientX, ev.clientY);
+          return;
+        }
+
+        if (dragState.moved) {
+          if (ev.cancelable) ev.preventDefault();
+          updateGhostPosition(ev.clientX, ev.clientY, isTouch);
+        }
+      };
+
+      const onCancel = (ev) => {
+        if (state.dragging !== dragState || ev.pointerId !== dragState.pointerId) return;
+        cleanup();
+        state.dragging = null;
+      };
+
+      const onUp = (ev) => {
+        if (state.dragging !== dragState || ev.pointerId !== dragState.pointerId) return;
+        cleanup();
+        state.dragging = null;
+
+        if (dragState.cancelledByScroll) return;
+
+        if (!dragState.moved) {
+          if (state.selectedPieceId === town.id) {
+            state.selectedPieceId = null;
+          } else {
+            state.selectedPieceId = town.id;
+            state.hintLevel = 0;
+            SoundFX.pickup();
+          }
+          renderTray();
+          return;
+        }
+
+        const liftY = isTouch ? -46 : 0;
+        const dropClientX = ev.clientX;
+        const dropClientY = ev.clientY + liftY;
+
+        const mapRect = dom.mapContainer.getBoundingClientRect();
+        const insideMap =
+          dropClientX >= mapRect.left &&
+          dropClientX <= mapRect.right &&
+          dropClientY >= mapRect.top &&
+          dropClientY <= mapRect.bottom;
+
+        if (!insideMap) return;
+
+        const svgPt = clientToSvgPoint(dropClientX, dropClientY);
+        const dist = Math.hypot(svgPt.x - town.center.x, svgPt.y - town.center.y);
+
+        if (dist <= SNAP_RADIUS) {
+          placePieceSuccess(town);
+        } else {
+          SoundFX.miss();
+          showToast(`惜しい！「${town.name}」は別の場所です`);
+        }
+      };
+
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+    }
+
+    function initGhostPiece(town) {
+      dom.ghostGroup.innerHTML = "";
+      const path = createSvgEl("path", {
+        d: town.path,
+        fill: town.fill,
+        "fill-opacity": "0.9",
+        stroke: "#ffffff",
+        "stroke-width": "2.4",
+        "stroke-linejoin": "round",
+        filter: "drop-shadow(0 8px 12px rgba(15,23,42,0.28))"
+      });
+      const label = createSvgEl("text", {
+        x: town.center.x,
+        y: town.center.y,
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        fill: "#ffffff",
+        stroke: "rgba(15,23,42,0.55)",
+        "stroke-width": "2.5",
+        "paint-order": "stroke",
+        "font-size": "13",
+        "font-weight": "700"
+      });
+      label.textContent = town.name;
+      dom.ghostGroup.appendChild(path);
+      dom.ghostGroup.appendChild(label);
+      dom.ghostLayer.classList.remove("hidden");
+    }
+
+    function updateGhostPosition(clientX, clientY, isTouch) {
+      if (!state.dragging) return;
+      const town = state.dragging.town;
+      const scale = getScreenScale();
+      const liftY = isTouch ? -46 : 0;
+      const targetX = clientX;
+      const targetY = clientY + liftY;
+
+      const tx = targetX - town.center.x * scale;
+      const ty = targetY - town.center.y * scale;
+      dom.ghostGroup.setAttribute("transform", `translate(${tx}, ${ty}) scale(${scale})`);
+
+
+    }
+
+    function attemptTapPlace(pieceId, targetSlotId) {
+      startTimerIfNeeded();
+      const town = TOWN_BY_ID[pieceId];
+      if (!town) return;
+      if (pieceId === targetSlotId) {
+        placePieceSuccess(town);
+      } else {
+        SoundFX.miss();
+        showToast(`「${town.name}」はそこではありません`);
+      }
+    }
+
+    function placePieceSuccess(town) {
+      state.placedIds.add(town.id);
+      if (state.selectedPieceId === town.id) state.selectedPieceId = null;
+      if (state.hintTargetId === town.id) hideHintBanner();
+      SoundFX.snap();
+
+      const slotEl = dom.slotsLayer.querySelector(`[data-town-id="${town.id}"]`);
+      if (slotEl) {
+        slotEl.classList.add("placed", "placed-pop");
+        slotEl.classList.remove("hint-pulse");
+        slotEl.style.fill = town.fill;
+      }
+      appendPlacedLabel(town);
+      renderWardFilterBar();
+      renderTray();
+      updateStats();
+
+      if (state.placedIds.size === state.activeTowns.length) {
+        onStageComplete();
+      }
+    }
+
+    function onStageComplete() {
+      state.isCompleted = true;
+      stopTimer();
+      SoundFX.clear();
+
+      const isNewRecord = saveBestTime(state.stageId, state.elapsedMs);
+      updateBestTimeDisplay();
+
+      const stageLabel = state.stageId === "all-city"
+        ? "町田市 全5地区（49町名）"
+        : WARD_BY_ID[state.stageId].name;
+
+      dom.clearTitle.textContent = `${stageLabel} クリア！`;
+      dom.clearTime.textContent = formatTime(state.elapsedMs);
+      dom.clearHint.textContent = `${state.hintCount}回`;
+      dom.newRecordBadge.classList.toggle("hidden", !isNewRecord);
+      dom.clearModal.classList.remove("hidden");
+
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    // =========================================================================
+    // 9. HINT SYSTEM (3 Levels)
+    // =========================================================================
+    function showHint() {
+      let unplaced = state.activeTowns.filter(t => !state.placedIds.has(t.id));
+      if (state.stageId === "all-city" && state.filterWardId !== "all") {
+        const filtered = unplaced.filter(t => t.wardId === state.filterWardId);
+        if (filtered.length > 0) unplaced = filtered;
+      }
+      if (unplaced.length === 0) return;
+
+      startTimerIfNeeded();
+
+      let target = state.selectedPieceId
+        ? unplaced.find(t => t.id === state.selectedPieceId)
+        : null;
+      if (!target) {
+        target = unplaced[0];
+        state.selectedPieceId = target.id;
+        renderTray();
+      }
+
+      if (state.hintTargetId !== target.id) {
+        state.hintTargetId = target.id;
+        state.hintLevel = 1;
+      } else {
+        state.hintLevel = Math.min(3, state.hintLevel + 1);
+      }
+
+      state.hintCount++;
+      dom.hintTargetBadge.textContent = `${target.name}（Lv.${state.hintLevel}/3）`;
+
+      if (state.hintLevel === 1) {
+        dom.hintText.textContent = `【${target.wardName}】${target.hint}`;
+      } else if (state.hintLevel === 2) {
+        const neighborNames = (target.neighbors || [])
+          .map(nid => {
+            const nt = TOWN_BY_ID[nid];
+            if (!nt) return null;
+            const suffix = state.placedIds.has(nid) ? "✓" : "";
+            const wardTag = nt.wardId !== target.wardId ? `(${nt.wardName.replace("地区","")})` : "";
+            return `${nt.name}${wardTag}${suffix}`;
+          })
+          .filter(Boolean);
+        dom.hintText.textContent = neighborNames.length
+          ? `隣接する町名：${neighborNames.join("・")}（もう一度押すと正解位置が光ります）`
+          : `【${target.wardName}】${target.hint}`;
+      } else {
+        dom.hintText.textContent = `地図上で黄色く点滅している場所が「${target.name}」です！`;
+        const slotEl = dom.slotsLayer.querySelector(`[data-town-id="${target.id}"]`);
+        if (slotEl) {
+          slotEl.classList.remove("hint-pulse");
+          void slotEl.offsetWidth;
+          slotEl.classList.add("hint-pulse");
+        }
+      }
+
+      dom.hintBanner.classList.remove("hidden");
+    }
+
+    function hideHintBanner() {
+      dom.hintBanner.classList.add("hidden");
+      state.hintLevel = 0;
+      state.hintTargetId = null;
+    }
+
+    // =========================================================================
+    // 10. ZOOM & PAN
+    // =========================================================================
+    function zoomBy(factor) {
+      state.zoom = Math.min(5.0, Math.max(0.75, state.zoom * factor));
+      applyViewport();
+    }
+
+    dom.mapContainer.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.15 : 0.87);
+    }, { passive: false });
+
+    dom.mapContainer.addEventListener("pointerdown", (e) => {
+      if (state.dragging) return;
+      state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (state.activePointers.size === 1) {
+        state.panStart = { x: e.clientX, y: e.clientY, panX: state.panX, panY: state.panY };
+      } else if (state.activePointers.size === 2) {
+        const pts = Array.from(state.activePointers.values());
+        state.pinchStart = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), zoom: state.zoom };
+        state.panStart = null;
+      }
+    });
+
+    dom.mapContainer.addEventListener("pointermove", (e) => {
+      if (!state.activePointers.has(e.pointerId)) return;
+      state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (state.activePointers.size === 2 && state.pinchStart) {
+        const pts = Array.from(state.activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (state.pinchStart.dist > 10) {
+          state.zoom = Math.min(5.0, Math.max(0.75, state.pinchStart.zoom * (dist / state.pinchStart.dist)));
+          applyViewport();
+        }
+      } else if (state.activePointers.size === 1 && state.panStart) {
+        const scale = getScreenScale();
+        if (scale > 0) {
+          state.panX = state.panStart.panX + (e.clientX - state.panStart.x) / scale;
+          state.panY = state.panStart.panY + (e.clientY - state.panStart.y) / scale;
+          applyViewport();
+        }
+      }
+    });
+
+    function clearMapPointer(e) {
+      state.activePointers.delete(e.pointerId);
+      if (state.activePointers.size < 2) state.pinchStart = null;
+      if (state.activePointers.size === 0) state.panStart = null;
+    }
+    dom.mapContainer.addEventListener("pointerup", clearMapPointer);
+    dom.mapContainer.addEventListener("pointercancel", clearMapPointer);
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INIT
+    // =========================================================================
+    dom.resetBtn.addEventListener("click", () => {
+      loadStage();
+      showToast("リスタートしました");
+    });
+    function buildShareText() {
+      const timeStr = formatTime(state.elapsedMs);
+      const hintStr = state.hintCount === 0 ? "ノーヒント" : `ヒント${state.hintCount}回`;
+      return `町田市 町名パズル（全5地区・49町名）を ${timeStr}（${hintStr}）でクリアしました！🎉 #町田市町名パズル #町田`;
+    }
+
+    dom.shareXBtn.addEventListener("click", () => {
+      const text = buildShareText();
+      const params = new URLSearchParams({ text });
+      if (window.location && /^https?:\/\//.test(window.location.href)) {
+        params.set("url", window.location.href);
+      }
+      window.open(`https://twitter.com/intent/tweet?${params.toString()}`, "_blank", "noopener,noreferrer");
+    });
+
+    dom.copyResultBtn.addEventListener("click", () => {
+      const urlPart = (window.location && /^https?:\/\//.test(window.location.href)) ? `\n${window.location.href}` : "";
+      const fullText = buildShareText() + urlPart;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(() => showToast("クリア結果をコピーしました")).catch(() => fallbackCopy(fullText));
+      } else {
+        fallbackCopy(fullText);
+      }
+    });
+
+    dom.playAgainBtn.addEventListener("click", () => loadStage());
+    dom.closeClearBtn.addEventListener("click", () => dom.clearModal.classList.add("hidden"));
+
+    dom.muteBtn.addEventListener("click", () => {
+      SoundFX.muted = !SoundFX.muted;
+      dom.soundOnIcon.classList.toggle("hidden", SoundFX.muted);
+      dom.soundOffIcon.classList.toggle("hidden", !SoundFX.muted);
+      showToast(SoundFX.muted ? "効果音 OFF" : "効果音 ON");
+    });
+
+    dom.hintBtn.addEventListener("click", showHint);
+    dom.closeHintBtn.addEventListener("click", hideHintBanner);
+    dom.clearSelectionBtn.addEventListener("click", () => {
+      state.selectedPieceId = null;
+      renderTray();
+    });
+
+    dom.zoomInBtn.addEventListener("click", () => zoomBy(1.25));
+    dom.zoomOutBtn.addEventListener("click", () => zoomBy(0.8));
+    dom.zoomResetBtn.addEventListener("click", resetViewport);
+
+    dom.guideToggleBtn.addEventListener("click", () => {
+      state.showGuide = !state.showGuide;
+      dom.guideToggleBtn.classList.toggle("bg-sky-600", state.showGuide);
+      dom.guideToggleBtn.classList.toggle("text-white", state.showGuide);
+      dom.guideToggleBtn.classList.toggle("bg-white/95", !state.showGuide);
+      dom.guideToggleBtn.classList.toggle("text-slate-600", !state.showGuide);
+      renderMap();
+    });
+
+    dom.dataModalBtn.addEventListener("click", () => {
+      dom.jsonPreview.textContent = JSON.stringify(SAPPORO_DATA, null, 2);
+      dom.dataModal.classList.remove("hidden");
+    });
+    dom.closeDataModalBtn.addEventListener("click", () => dom.dataModal.classList.add("hidden"));
+
+    dom.copyJsonBtn.addEventListener("click", () => {
+      const text = JSON.stringify(SAPPORO_DATA, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("全市JSONをコピーしました")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("全市JSONをコピーしました"); } catch {}
+      document.body.removeChild(ta);
+    }
+
+    dom.downloadJsonBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(SAPPORO_DATA, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "machida-all-city.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("machida-all-city.json をダウンロードしました");
+    });
+
+    dom.wardScrollLeftBtn.addEventListener("click", () => {
+      dom.wardFilterBar.scrollBy({ left: -170, behavior: "smooth" });
+    });
+    dom.wardScrollRightBtn.addEventListener("click", () => {
+      dom.wardFilterBar.scrollBy({ left: 170, behavior: "smooth" });
+    });
+    dom.wardFilterBar.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        dom.wardFilterBar.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    // Prevent iOS/Android page/tray scroll only while actively dragging a ghost piece
+    document.addEventListener("touchmove", (e) => {
+      if (state.dragging && state.dragging.moved) {
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener("load", () => {
+      loadStage();
+    });
+  </script>
+</body>
+</html>
